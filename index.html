@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="يُسر | تقييمات الأطفال">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f2942">
+    <meta name="description" content="منصة يُسر لتقييمات الأطفال والخطط التأهيلية (ABLLS-R 2019 & IEP) — تقييم أسهل، وقت أقل">
+    <link id="pwa-favicon" rel="icon" type="image/png">
+    <link id="pwa-apple-icon" rel="apple-touch-icon">
+    <link id="pwa-manifest-link" rel="manifest">
+    <title>منصة يُسر | تقييم أسهل، وقت أقل — المنصة الشاملة لتقييمات الأطفال</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+    <script src="cloud-config.js"></script>
+    <style>
+        body {
+            font-family: 'Tajawal', 'Cairo', system-ui, -apple-system, sans-serif;
+            background-color: #f4f7f9;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        h1, h2, h3, h4, .font-heading {
+            font-family: 'Cairo', sans-serif;
+        }
+        input, textarea, select {
+            font-size: 16px !important;
+        }
+        button, label, a, [onclick] {
+            touch-action: manipulation;
+        }
+        .touch-scroll-x {
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-x: contain;
+        }
+        .grid-item-cell {
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .grid-item-cell:hover {
+            transform: scale(1.35);
+            z-index: 20;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+        }
+        .yusur-hero-bg {
+            background: radial-gradient(circle at 15% 20%, rgba(20, 184, 166, 0.28) 0%, transparent 45%),
+                        radial-gradient(circle at 85% 80%, rgba(245, 158, 11, 0.18) 0%, transparent 40%),
+                        linear-gradient(135deg, #091e32 0%, #0f3454 52%, #0d6e6e 100%);
+        }
+        .yusur-glass-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        .yusur-watermarked {
+            position: relative;
+            overflow: hidden;
+        }
+        .yusur-watermarked::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.055;
+            background-repeat: repeat;
+            background-position: center;
+            background-size: 320px 220px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='220' viewBox='0 0 320 220'%3E%3Cg transform='rotate(-24 160 110)'%3E%3Crect x='45' y='72' width='34' height='34' rx='9' fill='%230f2942'/%3E%3Cpath d='M54 90L60 96L71 83' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ctext x='90' y='96' font-family='Tahoma, Arial, sans-serif' font-size='24' font-weight='900' fill='%230f2942'%3E%D9%85%D9%86%D8%B5%D8%A9 %D9%8A%D9%8F%D8%B3%D8%B1 | yusur%3C/text%3E%3Ctext x='90' y='116' font-family='Tahoma, Arial, sans-serif' font-size='11' font-weight='700' fill='%230d9488'%3E%D8%AA%D9%82%D9%8A%D9%8A%D9%85 %D8%A3%D8%B3%D9%87%D9%84%D8%8C %D9%88%D9%82%D8%AA %D8%A3%D9%82%D9%84%3C/text%3E%3C/g%3E%3C/svg%3E");
+        }
+        .yusur-watermarked > * {
+            position: relative;
+            z-index: 1;
+        }
+        @page {
+            size: A4 landscape;
+            margin: 4mm;
+        }
+        @media print {
+            html, body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                font-size: 9pt;
+                width: 289mm !important;
+                margin: 0 auto !important;
+                padding: 0 !important;
+            }
+            .no-print { display: none !important; }
+            .page-break { page-break-before: always !important; break-before: page !important; }
+            .avoid-break { page-break-inside: avoid !important; break-inside: avoid !important; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ==================== YUSUR PORTAL LANDING VIEW ==================== -->
+    <div id="yusur-landing-view" class="min-h-screen flex flex-col bg-white no-print">
+        <section class="yusur-hero-bg text-white relative overflow-hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-4 flex flex-wrap items-center justify-between gap-4 border-b border-white/10">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white/10 backdrop-blur-md p-2.5 rounded-2xl border border-teal-300/30 flex items-center gap-3 shadow-lg">
+                        <svg width="38" height="38" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="yusrUniqueLogo" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#14b8a6"/>
+                                    <stop offset="100%" stop-color="#0ea5e9"/>
+                                </linearGradient>
+                            </defs>
+                            <rect x="4" y="4" width="56" height="56" rx="18" fill="url(#yusrUniqueLogo)"/>
+                            <path d="M19 34L28 43L46 23" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="46" cy="43" r="4.5" fill="#fbbf24"/>
+                        </svg>
+                        <div class="leading-none text-right">
+                            <div class="text-2xl font-black tracking-tight text-white">يُـسـر</div>
+                            <div class="text-[11px] font-bold text-amber-300 tracking-widest uppercase">yusur</div>
+                        </div>
+                    </div>
+                </div>
+
+                <nav class="flex flex-wrap items-center gap-6 text-xs sm:text-sm font-bold text-slate-200">
+                    <a href="#about-yusur" class="hover:text-amber-300 transition">عن المنصة</a>
+                    <a href="#yusur-assessments" class="hover:text-amber-300 transition">المقاييس والتقييمات</a>
+                    <a href="https://wa.me/201221197828" target="_blank" rel="noopener noreferrer" class="hover:text-amber-300 transition">تواصل معنا</a>
+                </nav>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="triggerPWAInstall()" class="flex bg-teal-500/20 hover:bg-teal-500/35 text-teal-100 border border-teal-300/40 text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-2xl shadow-sm transition items-center gap-2">
+                        <i data-lucide="download-cloud" class="w-4 h-4 text-amber-300"></i>
+                        <span>تثبيت التطبيق</span>
+                    </button>
+                    <button type="button" onclick="enterAssessmentWorkspace()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-black px-5 py-2.5 rounded-2xl shadow-lg transition flex items-center gap-2">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 text-slate-900"></i>
+                        <span>دخول الأخصائي / بدء التقييم</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="about-yusur" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                <div class="lg:col-span-7 space-y-5 text-right">
+                    <div class="inline-flex items-center gap-2 bg-teal-400/15 border border-teal-300/30 px-4 py-1.5 rounded-full text-xs font-extrabold text-teal-200">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
+                        <span>تقييم أسهل، وقت أقل — الهوية الذكية لتقييمات الأطفال</span>
+                    </div>
+                    <h1 class="text-3xl sm:text-5xl font-black leading-tight text-white">
+                        منصة <span class="text-teal-300">يُسر</span> لتقييمات الأطفال والخطط التأهيلية
+                    </h1>
+                    <p class="text-sm sm:text-base text-slate-200 leading-relaxed font-medium max-w-2xl">
+                        بيئة رقمية متكاملة لإجراء تقييمات الأطفال في وقت أسرع وتوليد شبكات التتبع البصرية والخطط التربوية الفردية (IEP) والتقارير المعتمدة مع مزامنة سحابية لحالات المركز.
+                    </p>
+                    <div class="flex flex-wrap items-center gap-3 pt-3">
+                        <button type="button" onclick="enterAssessmentWorkspace()" class="bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-sm px-7 py-3.5 rounded-2xl shadow-lg transition flex items-center gap-2">
+                            <span>ابدأ التقييم الآن</span>
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="lg:col-span-5 relative flex justify-center">
+                    <div class="relative w-full max-w-md yusur-glass-card rounded-3xl p-6 shadow-2xl space-y-4">
+                        <div class="flex items-center justify-between border-b border-white/15 pb-3.5">
+                            <div class="flex items-center gap-3">
+                                <span class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-400 to-cyan-500 text-slate-950 flex items-center justify-center font-black shadow-md">
+                                    <i data-lucide="zap" class="w-5 h-5"></i>
+                                </span>
+                                <div>
+                                    <p class="text-sm font-black text-white">مزامنة سحابية لملفات الحالات</p>
+                                    <p class="text-[11px] text-teal-200">عمل مشترك بين الأجهزة داخل المركز</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-slate-950/50 p-3.5 rounded-2xl border border-white/10 flex items-center justify-between text-xs">
+                            <span class="font-bold text-slate-300">إعداد وتطوير المنصة:</span>
+                            <span class="font-black text-amber-300">أ/ عمر نجاتي</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="yusur-assessments" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div onclick="enterAssessmentWorkspace()" class="cursor-pointer rounded-3xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition bg-white p-6 flex items-center justify-between">
+                <div>
+                    <span class="bg-teal-400 text-slate-950 text-[11px] font-black px-3 py-1 rounded-full">متاح ومفعّل بالكامل</span>
+                    <h4 class="text-xl font-black text-slate-900 mt-2">مقياس ABLLS-R الشامل (544 بنداً)</h4>
+                    <p class="text-xs text-slate-600 mt-1">تقييم المهارات الأساسية للتعلم واللغة، الشبكة البصرية، الخطة التربوية الفردية IEP، والتقارير</p>
+                </div>
+                <i data-lucide="arrow-left" class="w-6 h-6 text-teal-700"></i>
+            </div>
+        </section>
+
+        <footer class="bg-slate-900 text-slate-300 py-5 px-6 text-center text-xs mt-auto">
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+                <span class="font-black text-teal-400">يُـسـر | yusur</span>
+                <span class="font-bold text-amber-300">منصة يُسر © 2026 | إعداد: أ/ عمر نجاتي</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ==================== ASSESSMENT WORKSPACE VIEW ==================== -->
+    <div id="yusur-workspace-view" class="hidden min-h-screen flex-col">
+        <header class="yusur-hero-bg text-white shadow-lg sticky top-0 z-40 no-print">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="showYusurLanding()" class="bg-white px-3 py-2 rounded-2xl shadow-md flex items-center gap-2">
+                            <span class="text-lg font-black text-slate-900">يُسر</span>
+                        </button>
+                        <div>
+                            <h1 class="text-base sm:text-lg font-extrabold">منصة يُسر لتقييمات الأطفال والخطط التأهيلية</h1>
+                            <p class="text-xs text-teal-200">مقياس ABLLS-R الشامل (544 بنداً)</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div id="save-status" class="text-[11px] bg-white/10 text-teal-100 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span>جاهز للحفظ</span>
+                        </div>
+                        <button type="button" onclick="openCloudCasesModal()" class="bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
+                            <i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i>
+                            <span>ملفات الحالات</span>
+                        </button>
+                        <button type="button" onclick="logoutUser()" class="bg-slate-900/50 hover:bg-slate-900/80 text-slate-200 text-xs font-bold px-3 py-2 rounded-xl border border-white/15 transition flex items-center gap-1.5">
+                            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                            <span id="current-user-label">تسجيل الخروج</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+                <h2 class="text-lg font-extrabold text-slate-900">بيانات المستفيد</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم الطفل (عربي)</label>
+                        <input type="text" id="child-name" oninput="saveChildInfo()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">العمر الزمني</label>
+                        <input type="text" id="child-age" oninput="saveChildInfo()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الأخصائي المسؤول</label>
+                        <input type="text" id="assessor-name" oninput="saveChildInfo()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 outline-none">
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Login Gate Modal -->
+    <div id="login-gate-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full p-6 sm:p-8 space-y-4 relative">
+            <button type="button" onclick="closeLoginGateModal()" class="absolute top-4 left-4 text-slate-400 hover:text-slate-700 p-1.5 rounded-xl">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h2 class="text-lg font-black text-slate-900 text-center">بوابة الدخول لمنصة يُسر</h2>
+            <div class="space-y-3">
+                <input type="text" id="login-center-code" dir="ltr" placeholder="كود المركز (اختياري للمالك العام)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm text-left">
+                <input type="text" id="login-username" dir="ltr" placeholder="اسم المستخدم" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm text-left">
+                <input type="password" id="login-password" dir="ltr" onkeydown="if(event.key==='Enter') handleLoginSubmit()" placeholder="كلمة المرور" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm text-left">
+                <p id="login-error-msg" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl"></p>
+                <button type="button" id="btn-login-submit" onclick="handleLoginSubmit()" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-extrabold py-3 rounded-xl shadow-md transition text-sm">
+                    تسجيل الدخول إلى مساحة العمل
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Saved Cases Manager Modal (Synced Across Team) -->
+    <div id="cloud-cases-modal" class="fixed inset-0 bg-slate-950/65 backdrop-blur-xs hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-900">سجل تقييمات الأطفال المحفوظة</h3>
+                    <p class="text-[11px] text-slate-500">حفظ واسترجاع ملفات التقييم حسب صلاحيات الحساب</p>
+                </div>
+                <button type="button" onclick="closeCloudCasesModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="flex justify-between items-center bg-teal-50 border border-teal-200 p-3 rounded-xl">
+                <span class="text-xs font-bold text-teal-950">حفظ الحالة الحالية في السجل المشترك:</span>
+                <button type="button" onclick="saveCurrentCaseToCloudRegistry()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow-xs">
+                    + حفظ / تحديث ملف الطفل الحالي
+                </button>
+            </div>
+            <div id="cloud-cases-list" class="space-y-2.5"></div>
+        </div>
+    </div>
+
+    <!-- PWA Install Modal -->
+    <div id="pwa-install-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-extrabold text-slate-900">تثبيت تطبيق منصة يُسر</h3>
+                <button type="button" onclick="closePWAInstallModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed">افتح الرابط في المتصفح واختر <strong>تثبيت التطبيق / إضافة إلى الشاشة الرئيسية</strong>.</p>
+            <div class="flex justify-end"><button type="button" onclick="closePWAInstallModal()" class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-slate-800 text-white">إغلاق</button></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-white/10 flex items-center gap-2.5 text-xs font-extrabold transition-all duration-300 translate-y-20 opacity-0 pointer-events-none no-print">
+        <i id="toast-icon" data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-message">تم الحفظ بنجاح</span>
+    </div>
+
+    <script>
+        const DEFAULT_ASSESSOR = 'عمر نجاتي';
+        const DEFAULT_CENTER = 'مركز نجاتي للتخاطب وتنمية المهارات';
+        const CLOUD_REGISTRY_CACHE_KEY = 'yusur_cloud_auth_registry_cache_v1';
+        const todayISO = new Date().toISOString().split('T')[0];
+
+        const SafeStorage = (() => {
+            const mem = {};
+            return {
+                getItem(k) { try { return window.localStorage.getItem(k); } catch (e) { return mem[k] || null; } },
+                setItem(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { mem[k] = String(v); } },
+                removeItem(k) { try { window.localStorage.removeItem(k); } catch (e) { delete mem[k]; } }
+            };
+        })();
+
+        let appState = {
+            childInfo: { name: '', age: '', assessor: DEFAULT_ASSESSOR, center: DEFAULT_CENTER, date: todayISO },
+            scores: {},
+            notes: {},
+            iepGoals: []
+        };
+
+        function getActiveSession() {
+            try {
+                const raw = SafeStorage.getItem('yusur_active_session_v1');
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) { return null; }
+        }
+
+        function getActiveCenterScopeId() {
+            const sess = getActiveSession();
+            return (sess && sess.centerId) ? sess.centerId : 'main_workspace';
+        }
+
+        function getScopedStorageKey(baseKey) {
+            return `${baseKey}__${getActiveCenterScopeId()}`;
+        }
+
+        function showToast(msg, iconName = 'check-circle') {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+            if (!toast || !msgEl) return;
+            msgEl.textContent = msg;
+            if (iconEl) iconEl.setAttribute('data-lucide', iconName);
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(window._yusurToastTimer);
+            window._yusurToastTimer = setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3200);
+        }
+
+        function showYusurLanding() {
+            document.getElementById('yusur-workspace-view')?.classList.add('hidden');
+            document.getElementById('yusur-landing-view')?.classList.remove('hidden');
+        }
+
+        function enterAssessmentWorkspace() {
+            const sess = getActiveSession();
+            if (!sess) {
+                const m = document.getElementById('login-gate-modal');
+                if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+                return;
+            }
+            applySessionRoleUI(sess);
+        }
+
+        function closeLoginGateModal() {
+            const m = document.getElementById('login-gate-modal');
+            if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        }
+
+        function applySessionRoleUI(sess) {
+            document.getElementById('yusur-landing-view')?.classList.add('hidden');
+            const ws = document.getElementById('yusur-workspace-view');
+            if (ws) { ws.classList.remove('hidden'); ws.classList.add('flex'); }
+            const lbl = document.getElementById('current-user-label');
+            if (lbl) lbl.textContent = `خروج (${sess.fullName || sess.username})`;
+            loadStateFromStorage();
+            populateChildInfoInputs();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function logoutUser() {
+            SafeStorage.removeItem('yusur_active_session_v1');
+            showYusurLanding();
+            showToast('تم تسجيل الخروج بنجاح');
+        }
+
+        function normalizeDigits(str) {
+            return String(str || '').trim().replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)]);
+        }
+
+        async function hashAuthSecret(secret) {
+            const clean = normalizeDigits(secret);
+            if (!clean) return '';
+            try {
+                if (window.crypto && window.crypto.subtle) {
+                    const data = new TextEncoder().encode('yusur_salt_2026_' + clean);
+                    const buf = await window.crypto.subtle.digest('SHA-256', data);
+                    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+                }
+            } catch (e) {}
+            let h = 5381;
+            for (let i = 0; i < clean.length; i++) h = ((h << 5) + h) ^ clean.charCodeAt(i);
+            return 'h_' + (h >>> 0).toString(16);
+        }
+
+        function getFirestoreDocURL() {
+            const cfg = window.YUSUR_CLOUD_CONFIG || {};
+            const pid = (cfg.projectId || '').trim();
+            const col = (cfg.collectionName || 'yusur_auth_accounts').trim();
+            if (!pid) return null;
+            return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(pid)}/databases/(default)/documents/${encodeURIComponent(col)}/global_registry`;
+        }
+
+        async function fetchCloudAuthRegistry() {
+            let localReg = null;
+            try {
+                const cached = SafeStorage.getItem(CLOUD_REGISTRY_CACHE_KEY);
+                if (cached) localReg = JSON.parse(cached);
+            } catch (e) {}
+            if (!localReg) {
+                localReg = { ownerUser: 'omar', ownerPassHash: await hashAuthSecret('1234'), centers: [], mainTeam: [] };
+            }
+            const url = getFirestoreDocURL();
+            if (!url) return localReg;
+            try {
+                const res = await fetch(url, { method: 'GET' });
+                if (res.ok) {
+                    const doc = await res.json();
+                    const payloadStr = doc?.fields?.payload?.stringValue;
+                    if (payloadStr) {
+                        const parsed = JSON.parse(payloadStr);
+                        SafeStorage.setItem(CLOUD_REGISTRY_CACHE_KEY, JSON.stringify(parsed));
+                        return parsed;
+                    }
+                }
+            } catch (e) {}
+            return localReg;
+        }
+
+        async function handleLoginSubmit() {
+            const centerCode = normalizeDigits(document.getElementById('login-center-code')?.value || '').toLowerCase();
+            const username = normalizeDigits(document.getElementById('login-username')?.value || '');
+            const password = normalizeDigits(document.getElementById('login-password')?.value || '');
+            const errEl = document.getElementById('login-error-msg');
+            if (errEl) errEl.classList.add('hidden');
+            if (!username || !password) {
+                if (errEl) { errEl.textContent = 'يرجى إدخال اسم المستخدم وكلمة المرور'; errEl.classList.remove('hidden'); }
+                return;
+            }
+            const reg = await fetchCloudAuthRegistry();
+            const inputHash = await hashAuthSecret(password);
+            let matched = null;
+
+            if (!centerCode && username.toLowerCase() === String(reg.ownerUser || 'omar').toLowerCase() && inputHash === reg.ownerPassHash) {
+                matched = { role: 'super_owner', username: reg.ownerUser, fullName: DEFAULT_ASSESSOR, centerId: 'main_workspace', centerName: DEFAULT_CENTER };
+            }
+            if (!matched) {
+                const targetCenters = centerCode ? (reg.centers || []).filter(c => normalizeDigits(c.code).toLowerCase() === centerCode) : (reg.centers || []);
+                for (const c of targetCenters) {
+                    if (normalizeDigits(c.adminUser).toLowerCase() === username.toLowerCase() && inputHash === c.adminPassHash) {
+                        matched = { role: 'center_admin', username: c.adminUser, fullName: `مدير ${c.name}`, centerId: c.id, centerName: c.name };
+                        break;
+                    }
+                    const member = (c.team || []).find(t => normalizeDigits(t.username).toLowerCase() === username.toLowerCase() && inputHash === t.passwordHash);
+                    if (member) {
+                        matched = { role: 'assessor', username: member.username, fullName: member.fullName, centerId: c.id, centerName: c.name };
+                        break;
+                    }
+                }
+            }
+            if (!matched && !centerCode) {
+                const mainM = (reg.mainTeam || []).find(t => normalizeDigits(t.username).toLowerCase() === username.toLowerCase() && inputHash === t.passwordHash);
+                if (mainM) matched = { role: 'assessor', username: mainM.username, fullName: mainM.fullName, centerId: 'main_workspace', centerName: DEFAULT_CENTER };
+            }
+            if (!matched) {
+                if (errEl) { errEl.textContent = 'بيانات الدخول غير صحيحة'; errEl.classList.remove('hidden'); }
+                return;
+            }
+            SafeStorage.setItem('yusur_active_session_v1', JSON.stringify(matched));
+            closeLoginGateModal();
+            applySessionRoleUI(matched);
+            showToast(`مرحباً بك، ${matched.fullName}`);
+        }
+
+        function saveStateToStorage() {
+            SafeStorage.setItem(getScopedStorageKey('yusur_ablls_state_v1'), JSON.stringify(appState));
+        }
+
+        function loadStateFromStorage() {
+            try {
+                const raw = SafeStorage.getItem(getScopedStorageKey('yusur_ablls_state_v1'));
+                if (raw) appState = { ...appState, ...JSON.parse(raw) };
+            } catch (e) {}
+        }
+
+        function populateChildInfoInputs() {
+            const n = document.getElementById('child-name');
+            const a = document.getElementById('child-age');
+            const as = document.getElementById('assessor-name');
+            if (n) n.value = appState.childInfo.name || '';
+            if (a) a.value = appState.childInfo.age || '';
+            if (as) as.value = appState.childInfo.assessor || '';
+        }
+
+        function saveChildInfo() {
+            appState.childInfo.name = document.getElementById('child-name')?.value || '';
+            appState.childInfo.age = document.getElementById('child-age')?.value || '';
+            appState.childInfo.assessor = document.getElementById('assessor-name')?.value || '';
+            saveStateToStorage();
+        }
+
+        function openCloudCasesModal() {
+            renderCloudCasesList();
+            const m = document.getElementById('cloud-cases-modal');
+            if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+        }
+
+        function closeCloudCasesModal() {
+            const m = document.getElementById('cloud-cases-modal');
+            if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        }
+
+        function getFirestoreCasesBaseURL() {
+            const cfg = window.YUSUR_CLOUD_CONFIG || {};
+            const pid = (cfg.projectId || '').trim();
+            if (!pid) return null;
+            return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(pid)}/databases/(default)/documents/yusur_center_cases`;
+        }
+
+        function sanitizeCaseDocId(scopeId, childName) {
+            const cleanScope = String(scopeId || 'main_workspace').replace(/[^a-zA-Z0-9_-]/g, '_');
+            const encodedName = Array.from(new TextEncoder().encode(String(childName || 'case').trim()))
+                .map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 64);
+            return `${cleanScope}__${encodedName || 'unnamed'}`;
+        }
+
+        async function saveCurrentCaseToCloudRegistry() {
+            const scopeId = getActiveCenterScopeId();
+            const key = getScopedStorageKey('yusur_saved_cases_list_v1');
+            const cases = JSON.parse(SafeStorage.getItem(key) || '[]');
+            const childName = (appState.childInfo.name || '').trim() || 'حالة بدون اسم';
+            const docId = sanitizeCaseDocId(scopeId, childName);
+            const entry = {
+                id: docId,
+                centerId: scopeId,
+                childName,
+                age: appState.childInfo.age || '',
+                assessor: appState.childInfo.assessor || '',
+                updatedAt: new Date().toLocaleDateString('ar-EG'),
+                stateSnapshot: JSON.parse(JSON.stringify(appState))
+            };
+            const idx = cases.findIndex(c => c.id === docId || c.childName === childName);
+            if (idx >= 0) cases[idx] = entry; else cases.unshift(entry);
+            SafeStorage.setItem(key, JSON.stringify(cases));
+
+            const baseUrl = getFirestoreCasesBaseURL();
+            let synced = false;
+            if (baseUrl) {
+                try {
+                    const res = await fetch(`${baseUrl}/${encodeURIComponent(docId)}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            fields: {
+                                centerId: { stringValue: scopeId },
+                                childName: { stringValue: childName },
+                                age: { stringValue: entry.age },
+                                assessor: { stringValue: entry.assessor },
+                                updatedAt: { stringValue: entry.updatedAt },
+                                payload: { stringValue: JSON.stringify(entry.stateSnapshot) }
+                            }
+                        })
+                    });
+                    synced = res.ok;
+                } catch (e) {}
+            }
+            await renderCloudCasesList();
+            showToast(synced ? `تم حفظ ومزامنة (${childName}) سحابياً ☁️` : `تم حفظ (${childName}) محلياً`);
+        }
+
+        async function renderCloudCasesList() {
+            const listEl = document.getElementById('cloud-cases-list');
+            if (!listEl) return;
+            const scopeId = getActiveCenterScopeId();
+            const key = getScopedStorageKey('yusur_saved_cases_list_v1');
+            let cases = JSON.parse(SafeStorage.getItem(key) || '[]');
+            const baseUrl = getFirestoreCasesBaseURL();
+            if (baseUrl) {
+                try {
+                    const res = await fetch(`${baseUrl}?pageSize=100`, { method: 'GET' });
+                    if (res.ok) {
+                        const data = await res.json();
+                        const docs = Array.isArray(data.documents) ? data.documents : [];
+                        const cloudCases = [];
+                        docs.forEach(doc => {
+                            const f = doc.fields || {};
+                            if ((f.centerId?.stringValue || '') !== scopeId) return;
+                            try {
+                                const docNameParts = (doc.name || '').split('/');
+                                const docId = docNameParts[docNameParts.length - 1];
+                                const snapshot = f.payload?.stringValue ? JSON.parse(f.payload.stringValue) : null;
+                                if (snapshot) {
+                                    cloudCases.push({
+                                        id: docId,
+                                        centerId: scopeId,
+                                        childName: f.childName?.stringValue || snapshot.childInfo?.name || 'حالة بدون اسم',
+                                        age: f.age?.stringValue || snapshot.childInfo?.age || '',
+                                        assessor: f.assessor?.stringValue || snapshot.childInfo?.assessor || '',
+                                        updatedAt: f.updatedAt?.stringValue || '',
+                                        stateSnapshot: snapshot
+                                    });
+                                }
+                            } catch (e) {}
+                        });
+                        const merged = new Map();
+                        cases.forEach(c => merged.set(c.id || c.childName, c));
+                        cloudCases.forEach(cc => merged.set(cc.id || cc.childName, cc));
+                        cases = Array.from(merged.values());
+                        SafeStorage.setItem(key, JSON.stringify(cases));
+                    }
+                } catch (e) {}
+            }
+            window._cachedCenterCasesList = cases;
+            listEl.innerHTML = cases.length === 0
+                ? `<p class="text-xs text-slate-400 text-center py-6">لا توجد ملفات حالات محفوظة في هذا المركز بعد.</p>`
+                : cases.map((c, i) => `
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-extrabold text-slate-900">${c.childName} <span class="text-slate-500 font-normal">(${c.age || '---'})</span></div>
+                            <div class="text-[11px] text-slate-500">الأخصائي: ${c.assessor || '---'} • آخر تحديث: ${c.updatedAt}</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="loadSavedCaseFromRegistry(${i})" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg">فتح الملف</button>
+                            <button type="button" onclick="deleteSavedCaseFromRegistry(${i})" class="text-rose-600 hover:bg-rose-50 text-xs font-bold px-2 py-1.5 rounded-lg">حذف</button>
+                        </div>
+                    </div>
+                `).join('');
+        }
+
+        function loadSavedCaseFromRegistry(idx) {
+            const key = getScopedStorageKey('yusur_saved_cases_list_v1');
+            const cases = window._cachedCenterCasesList || JSON.parse(SafeStorage.getItem(key) || '[]');
+            if (!cases[idx]) return;
+            appState = JSON.parse(JSON.stringify(cases[idx].stateSnapshot));
+            saveStateToStorage();
+            populateChildInfoInputs();
+            closeCloudCasesModal();
+            showToast(`تم تحميل ملف (${cases[idx].childName})`);
+        }
+
+        async function deleteSavedCaseFromRegistry(idx) {
+            const key = getScopedStorageKey('yusur_saved_cases_list_v1');
+            const cases = window._cachedCenterCasesList || JSON.parse(SafeStorage.getItem(key) || '[]');
+            const target = cases[idx];
+            if (!target) return;
+            cases.splice(idx, 1);
+            SafeStorage.setItem(key, JSON.stringify(cases));
+            const baseUrl = getFirestoreCasesBaseURL();
+            if (baseUrl && target.id) {
+                try { await fetch(`${baseUrl}/${encodeURIComponent(target.id)}`, { method: 'DELETE' }); } catch (e) {}
+            }
+            await renderCloudCasesList();
+            showToast('تم حذف الملف');
+        }
+
+        function triggerPWAInstall() {
+            const m = document.getElementById('pwa-install-modal');
+            if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+        }
+        function closePWAInstallModal() {
+            const m = document.getElementById('pwa-install-modal');
+            if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const sess = getActiveSession();
+            if (sess) applySessionRoleUI(sess);
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
